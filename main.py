@@ -9,7 +9,7 @@ Inputs:
     - mne: Path to MNE raw .fif file
     - tmin, tmax, n_grad, n_mag, n_eeg, l_freq, h_freq, average,
       filter_length, ch_name, avg_ref, no_proj, event_id, eog_l_freq,
-      eog_h_freq, tstart, qrs_threshold, filter_method, iir_params, meg:
+      eog_h_freq, tstart, filter_method, iir_params, meg:
       Parameters forwarded to mne.preprocessing.compute_proj_eog
 
 Outputs:
@@ -61,7 +61,7 @@ eog_projs, eog_events = mne.preprocessing.compute_proj_eog(raw, raw_event=None, 
             n_jobs=-1, ch_name=config['ch_name'], reject=None, flat=None, bads=[],
             avg_ref=config['avg_ref'], no_proj=config['no_proj'], event_id=config['event_id'], eog_l_freq=config['eog_l_freq'], eog_h_freq=config['eog_h_freq'],
             tstart=config['tstart'],
-            qrs_threshold=config['qrs_threshold'], filter_method=config['filter_method'], iir_params=config['iir_params'], copy=True, return_drop_log=False,
+            filter_method=config['filter_method'], iir_params=config['iir_params'], copy=True, return_drop_log=False,
             meg=config['meg'])
 
 mne.write_proj(os.path.join('out_dir', 'proj.fif'), eog_projs, overwrite=True)
@@ -74,8 +74,11 @@ fig_ep.savefig(topomap_path)
 eog_evoked = mne.preprocessing.create_eog_epochs(raw).average()
 eog_evoked.apply_baseline((None, None))
 
-f = eog_evoked.plot_joint()
-for i, fig in enumerate(f):
+# plot_joint returns a list of figures for several channel types, one Figure otherwise
+figs = eog_evoked.plot_joint()
+if not isinstance(figs, list):
+    figs = [figs]
+for i, fig in enumerate(figs):
     fig.savefig(os.path.join('out_figs', f'eog_{i}.png'))
 
 report = mne.Report(title='SSP EOG Projectors')

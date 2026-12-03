@@ -16,7 +16,7 @@
 
 > **Computes SSP (signal-space projection) projectors for eye-blink and eye-movement (EOG) artifacts in continuous MEG/EEG data with MNE-Python.**
 
-Detects EOG events (blinks and eye movements) in a continuous raw `.fif` recording and computes SSP projectors for them with `mne.preprocessing.compute_proj_eog`, then saves the projectors (`proj.fif`), a topomap of the projectors, EOG-evoked joint plots and an HTML report; `product.json` gives the number of projectors computed and shows the topomap. Use it to build EOG projectors to apply in later preprocessing. It needs a continuous raw `.fif` recording (`mne.io.read_raw_fif`; epoched files are not accepted) with an EOG channel, or a channel named by `ch_name`. Known issue: `main.py` also reads a `qrs_threshold` key that is neither registered nor in `config.json`, and `compute_proj_eog` has no such argument, so runs currently stop with an error (see Limitations).
+Detects EOG events (blinks and eye movements) in a continuous raw `.fif` recording and computes SSP projectors for them with `mne.preprocessing.compute_proj_eog`, then saves the projectors (`proj.fif`), a topomap of the projectors, EOG-evoked joint plots and an HTML report; `product.json` gives the number of projectors computed and shows the topomap. Use it to build EOG projectors to apply in later preprocessing. It needs a continuous raw `.fif` recording (`mne.io.read_raw_fif`; epoched files are not accepted) with an EOG channel, or a channel named by `ch_name`.
 
 | | |
 |---|---|
@@ -41,7 +41,7 @@ Detects EOG events (blinks and eye movements) in a continuous raw `.fif` recordi
 | `out_report` | `report/html` | HTML report with the projectors (`report.html`). |
 
 <details>
-<summary><b>Parameters</b> (20)</summary>
+<summary><b>Parameters</b> (19)</summary>
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
@@ -61,7 +61,6 @@ Detects EOG events (blinks and eye movements) in a continuous raw `.fif` recordi
 | `eog_l_freq` | number | `required` | Low cut-off frequency (Hz) of the band-pass applied to the EOG channel for event detection. |
 | `eog_h_freq` | number | `required` | High cut-off frequency (Hz) of the band-pass applied to the EOG channel for event detection. |
 | `tstart` | number | `required` | Start the artifact detection after `tstart` seconds. |
-| `qrs_threshold` | not applicable | `required` | Read by `main.py` and passed to `compute_proj_eog`, which has no such argument; not in the registration or `config.json`. See Limitations. |
 | `filter_method` | enum | `required` | Filtering method: `fir` or `iir`. |
 | `iir_params` | string | `required` | Parameters for IIR filtering, used only when `filter_method` is `iir`; blank (converted to `None`) uses MNE's default 4th-order Butterworth (see `mne.filter.construct_iir_filter()`). Passed to MNE as given, without parsing. |
 | `meg` | enum | `required` | `separate` computes the MEG projectors for magnetometers and gradiometers separately; `combined` computes them jointly (requires `n_mag == n_grad`). |
@@ -126,11 +125,11 @@ You need Singularity/Apptainer, which pulls the image `brainlifemeeg/mne:1.12.1`
    ./main
    ```
 
-   The results are written to `out_dir/`, `out_figs/` and `out_report/`, and `product.json` is written to the current directory. With the current `main.py` this run stops at the `qrs_threshold` problem described under Limitations.
+   The results are written to `out_dir/`, `out_figs/` and `out_report/`, and `product.json` is written to the current directory.
 
 ## Configuration Parameters
 
-The input path is the config key `mne` (a raw `.fif` file); the other keys are the parameters below. `main.py` reads every key with `config[...]` and has no fallback, so each key must be present in `config.json`; a blank string (`""`) is converted to `None` before use. Except for `qrs_threshold` (not registered) and `return_drop_log` (registered as `true`, `false` in the shipped `config.json`; `main.py` ignores it), the brainlife.io form is pre-filled with registered values that are the same as in the `config.json` shipped with the App.
+The input path is the config key `mne` (a raw `.fif` file); the other keys are the parameters below. `main.py` reads every key with `config[...]` and has no fallback, so each key must be present in `config.json`; a blank string (`""`) is converted to `None` before use. Except for `return_drop_log` (registered as `true`, `false` in the shipped `config.json`; `main.py` ignores it), the brainlife.io form is pre-filled with registered values that are the same as in the `config.json` shipped with the App.
 
 | key | type | default | description |
 |---|---|---|---|
@@ -150,7 +149,6 @@ The input path is the config key `mne` (a raw `.fif` file); the other keys are t
 | `eog_l_freq` | number | `required` | Low cut-off frequency (Hz) of the band-pass applied to the EOG channel for event detection. |
 | `eog_h_freq` | number | `required` | High cut-off frequency (Hz) of the band-pass applied to the EOG channel for event detection. |
 | `tstart` | number | `required` | Start the artifact detection after `tstart` seconds. |
-| `qrs_threshold` | not applicable | `required` | Read by `main.py` and passed to `compute_proj_eog`, which has no such argument; not in the registration or `config.json`. See Limitations. |
 | `filter_method` | enum | `required` | Filtering method: `fir` or `iir`. |
 | `iir_params` | string | `required` | Parameters for IIR filtering, used only when `filter_method` is `iir`; blank (converted to `None`) uses MNE's default 4th-order Butterworth (see `mne.filter.construct_iir_filter()`). Passed to MNE as given, without parsing. |
 | `meg` | enum | `required` | `separate` computes the MEG projectors for magnetometers and gradiometers separately; `combined` computes them jointly (requires `n_mag == n_grad`). |
@@ -166,14 +164,12 @@ The `config.json` shipped with the App and the registration also carry `copy` an
 ### Figures and report
 
 - `out_figs/eog_projectors.png` is the topomap of the computed projectors (`mne.viz.plot_projs_topomap`), also shown in `product.json`.
-- `out_figs/eog_<i>.png` are the joint plots (`Evoked.plot_joint`) of the average of `mne.preprocessing.create_eog_epochs(raw)` baseline-corrected over the whole epoch. That call uses MNE's own defaults: the config keys above (`ch_name`, `eog_l_freq`, `tmin`, ...) are not forwarded to it.
+- `out_figs/eog_<i>.png` are the joint plots (`Evoked.plot_joint`) of the average of `mne.preprocessing.create_eog_epochs(raw)` baseline-corrected over the whole epoch; there is one figure per channel type, so a single `eog_0.png` when the data have only one channel type. That call uses MNE's own defaults: the config keys above (`ch_name`, `eog_l_freq`, `tmin`, ...) are not forwarded to it.
 - `out_report/report.html` is an `mne.Report` with the projectors (`Report.add_projs`).
 
 ## Limitations
 
 - The input must be continuous raw data read with `mne.io.read_raw_fif`; epoched `.fif` files are not accepted. The recording needs an EOG channel (type `eog`), or its name in `ch_name`; without either, MNE raises "No EOG channel(s) found".
-- `main.py` reads `config['qrs_threshold']` and passes it to `mne.preprocessing.compute_proj_eog(...)`. That key is not in the registration or in `config.json`, so the run stops with a `KeyError`; and if the key were added, MNE would raise a `TypeError` because `compute_proj_eog` has no `qrs_threshold` argument (it belongs to the ECG counterpart, `compute_proj_ecg`). This is a code/config inconsistency that this README documents and does not fix.
-- The EOG-evoked joint plots are saved with `for i, fig in enumerate(plot_joint())`. MNE returns a list of figures only when the data have several channel types; with a single channel type it returns one figure and this loop raises a `TypeError`.
 
 ## Citing
 
